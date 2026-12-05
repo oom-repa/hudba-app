@@ -1,0 +1,98 @@
+"use client";
+
+import { createRealtimeClient, type SealedLiveQuery } from "@neon/realtime/client";
+import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { setSessionSong } from "@/app/actions";
+import type { LiveSession } from "@/lib/realtime";
+import { useStored } from "@/lib/use-stored";
+import type { Song } from "@/lib/schema";
+import { SongView } from "./song-view";
+
+type Props = {
+  code: string;
+  isLeader: boolean;
+  songs: Song[];
+  notes: Record<string, string>;
+  initial: LiveSession;
+  realtime: { url: string; sealed: SealedLiveQuery<LiveSession> } | null;
+};
+
+/** Živá session: leader ovládá písničku a pozici, ostatní vidí totéž. */
+export function LiveView(props: Props) {
+  return props.realtime ? <RealtimeSession {...props} realtime={props.realtime} /> : <PollingSession {...props} />;
+}
+
+function RealtimeSession(props: Props & { realtime: NonNullable<Props["realtime"]> }) {
+  const [client] = useState(() => createRealtimeClient({ url: props.realtime.url }));
+  return (
+    <RealtimeProvider client={client}>
+      <RealtimeState {...props} />
+    </RealtimeProvider>
+  );
+}
+
+function RealtimeState(props: Props & { realtime: NonNullable<Props["realtime"]> }) {
+  const [sealed] = useState(props.realtime.sealed); // obnovy jdou přes refreshQuery
+  const refreshQuery = useCallback(async () => {
+    const res = await fetch(`/api/live/${props.code}/seal`, { method: "POST" });
+    return (await res.json()) as SealedLiveQuery<LiveSession>;
+  }, [props.code]);
+  const { data, status } = useLiveQuery(sealed, { initialData: [props.initial], refreshQuery });
+  return <Session {...props} state={data?.[0] ?? props.initial} connection={status === "error" ? "chyba spojení" : "živě"} />;
+}
+
+/** Záložní režim: stav session každou sekundu (LIVE_MODE=poll). */
+function PollingSession(props: Props) {
+  const [state, setState] = useState(props.initial);
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      const res = await fetch(`/api/live/${props.code}`, { cache: "no-store" });
+      if (res.ok) setState(await res.json());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [props.code]);
+  return <Session {...props} state={state} connection="každou 1 s" />;
+}
+
+function Session({ code, isLeader, songs, notes, state, connection }: Props & { state: LiveSession; connection: string }) {
+  const [name] = useStored("liveName", "");
+  const lastSent = useRef(0);
+
+  const index = Math.max(0, songs.findIndex((s) => s.id === state.current_song_id));
+  const song = songs[index];
+
+  const reportScroll = useCallback(
+    (position: number) => {
+      const now = Date.now();
+      if (now - lastSent.current < 300) return;
+      lastSent.current = now;
+      fetch(`/api/live/${code}/position`, { method: "POST", body: JSON.stringify({ position }) });
+    },
+    [code],
+  );
+
+  if (!song) return <p className="p-6 text-zinc-400">Playlist je prázdný.</p>;
+
+  return (
+    <SongView key={song.id} song={song} note={notes[song.id]} onScroll={isLeader ? reportScroll : undefined} position={isLeader ? undefined : state.scroll_position}>
+      <span className="ml-auto flex items-center gap-2">
+        <span className="rounded bg-amber-500 px-2 py-1 font-mono font-bold text-black">{code}</span>
+        <span className="text-zinc-400">
+          {isLeader ? "leader" : name || "host"} · {connection} · {index + 1}/{songs.length}
+        </span>
+        {isLeader && (
+          <>
+            <button className="btn" disabled={index === 0} onClick={() => setSessionSong(code, songs[index - 1].id)}>
+              ◀
+            </button>
+            <button className="btn-primary" disabled={index === songs.length - 1} onClick={() => setSessionSong(code, songs[index + 1].id)}>
+              Další ▶
+            </button>
+          </>
+        )}
+      </span>
+    </SongView>
+  );
+}

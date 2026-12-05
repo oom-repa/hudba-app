@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Tmavé „pódiové“ UI je výchozí. */
+body {
+  background: #0b0b0f;
+  color: #ececf1;
+}
+
+.btn {
+  @apply rounded-lg bg-zinc-800 px-3 py-2 font-medium hover:bg-zinc-700 disabled:opacity-50;
+}
+.btn-primary {
+  @apply rounded-lg bg-amber-500 px-3 py-2 font-semibold text-black hover:bg-amber-400 disabled:opacity-50;
+}
+.input {
+  @apply w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100;
+}

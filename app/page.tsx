@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { currentUser } from "@/lib/auth";
+import { searchSongs } from "@/lib/queries";
+
+type Props = { searchParams: Promise<{ q?: string; mine?: string }> };
+
+export default async function Home({ searchParams }: Props) {
+  const user = await currentUser();
+  if (!user) return <Landing />;
+
+  const { q = "", mine } = await searchParams;
+  const songs = await searchSongs(user.id, q, mine === "1");
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <form className="mb-4 flex flex-wrap gap-2">
+        <input name="q" defaultValue={q} placeholder="Hledat název nebo interpreta…" className="input flex-1" autoFocus />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="mine" value="1" defaultChecked={mine === "1"} /> jen moje
+        </label>
+        <button className="btn">Hledat</button>
+        <Link href="/play?shuffle=library" className="btn">
+          🔀 Náhodně celou knihovnu
+        </Link>
+      </form>
+      <ul className="divide-y divide-zinc-800">
+        {songs.map((song) => (
+          <li key={song.id}>
+            <Link href={`/songs/${song.id}`} className="flex items-baseline gap-3 py-3 hover:text-amber-300">
+              <span className="text-lg font-medium">{song.title}</span>
+              <span className="text-zinc-400">{song.artist}</span>
+              {song.mine && <span className="ml-auto text-xs text-amber-400">★ moje</span>}
+            </Link>
+          </li>
+        ))}
+        {songs.length === 0 && <li className="py-6 text-zinc-400">Nic nenalezeno.</li>}
+      </ul>
+    </div>
+  );
+}
+
+function Landing() {
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+      <h1 className="text-4xl font-bold">Zpěvník pro kapelu</h1>
+      <p className="mt-4 text-lg text-zinc-300">
+        Akordy u všech slok přes celou obrazovku, transpozice, auto-scroll, playlisty jako na Spotify a živá session: celá
+        kapela vidí stejnou písničku ve stejnou chvíli.
+      </p>
+      <div className="mt-8 flex justify-center gap-3">
+        <Link href="/auth/sign-up" className="btn-primary">
+          Začít zdarma
+        </Link>
+        <Link href="/auth/sign-in" className="btn">
+          Přihlásit
+        </Link>
+        <Link href="/join" className="btn">
+          Mám kód od kapely
+        </Link>
+      </div>
+    </div>
+  );
+}

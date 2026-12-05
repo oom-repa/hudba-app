@@ -1,0 +1,13 @@
+-- Seed: 10 lidových písniček (volné dílo), autor 'seed'. Spouštět opakovaně bez obav.
+INSERT INTO songs (id, title, artist, key, capo, tempo, body_chordpro, created_by, is_public) VALUES
+  ('00000000-0000-4000-8000-000000000001', 'Skákal pes', 'lidová', 'G', 0, 100, E'[G]Skákal pes přes [D]oves,\n[D]přes zelenou [G]louku,\n[G]šel za ním my[D]slivec\n[D]s flintou na [G]provázku.\n\n{soc}\n[C]Hop, hop, [G]hop,\n[D]skákal pes přes [G]oves.\n{eoc}', 'seed', true),
+  ('00000000-0000-4000-8000-000000000002', 'Pec nám spadla', 'lidová', 'C', 0, 110, E'[C]Pec nám spadla, [G]pec nám spadla,\n[G]kdopak nám ji [C]postaví?\n[C]Starý pecař [G]není doma\n[G]a mladý to [C]neumí.\n\n[C]Zavoláme [F]na dědečka,\n[G]ten má velké [C]kladivo.', 'seed', true),
+  ('00000000-0000-4000-8000-000000000003', 'Holka modrooká', 'lidová', 'D', 0, 90, E'[D]Holka modro[A]oká, nese[D]dávej u po[A]toka,\n[D]holka modro[A]oká, nese[D]dávej tam.\n\n{soc}\n[G]V potoce je [D]hastrmánek,\n[A]zatáhne tě [D]pod kámen.\n{eoc}', 'seed', true),
+  ('00000000-0000-4000-8000-000000000004', 'Kočka leze dírou', 'lidová', 'F', 0, 120, E'[F]Kočka leze [C]dírou, [C]pes oknem,\n[C]pes oknem, [F]pes oknem.\n[F]Nebude-li [C]pršet, [C]nezmoknem,\n[C]nezmok[F]nem.', 'seed', true),
+  ('00000000-0000-4000-8000-000000000005', 'Prší, prší', 'lidová', 'G', 0, 100, E'[G]Prší, prší, [D]jen se leje,\n[D]kam koníčky [G]pojedeme?\n[G]Pojedeme [C]na Moravu,\n[D]na Moravě [G]dobře je.', 'seed', true),
+  ('00000000-0000-4000-8000-000000000006', 'Ovčáci čtveráci', 'lidová', 'C', 0, 120, E'[C]Ovčáci, čtveráci, [G]ovčáci, čtveráci,\n[G]vemte si čtyři [C]koně.\n\n{c: opakovat 2×}\n[C]Ten první je [F]hnědák,\n[G]ten druhý je [C]vraník.', 'seed', true),
+  ('00000000-0000-4000-8000-000000000007', 'Já do lesa nepojedu', 'lidová', 'Am', 0, 90, E'[Am]Já do lesa [E]nepojedu,\n[E]bojím se, že [Am]zabloudím.\n[Am]Na kamení [Dm]posedím\n[E]a na tebe [Am]vzpomenu.', 'seed', true),
+  ('00000000-0000-4000-8000-000000000008', 'Okolo Hradce', 'lidová', 'D', 0, 100, E'[D]Okolo Hradce [A]v zeleném věnci\n[A]červená se [D]rozmarýna.\n\n{soc}\n[G]Hej, hola, [D]hej,\n[A]červená se [D]rozmarýna.\n{eoc}', 'seed', true),
+  ('00000000-0000-4000-8000-000000000009', 'Vyletěla holubička', 'lidová', 'Em', 0, 80, E'[Em]Vyletěla holu[H7]bička ze skály,\n[H7]zalétla až [Em]do hor.\n[Em]Přiletěla ke [Am]studánce,\n[H7]napila se [Em]vody.', 'seed', true),
+  ('00000000-0000-4000-8000-000000000010', 'Ach synku, synku', 'lidová', 'C', 2, 90, E'[C]Ach synku, synku, [G]doma-li jsi?\n[G]Otec se ptá, [C]oral-li jsi.\n\n{soc}\n[F]Oral jsem, [C]oral,\n[G]pod vrchem u [C]lesa.\n{eoc}', 'seed', true)
+ON CONFLICT (id) DO NOTHING;
