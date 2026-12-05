@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { plainTextToChordPro } from "@/lib/chordpro";
 import { db } from "@/lib/db";
-import { getPlaylist, getSession } from "@/lib/queries";
+import { getPlaylist, getSession, getSong } from "@/lib/queries";
 import { playlistItems, playlists, sessions, songNotes, songs, userSongs } from "@/lib/schema";
 
 // Oprávnění (v původním zadání RLS) hlídáme tady: upravovat smí jen autor/vlastník.
@@ -74,7 +74,9 @@ async function ownPlaylist(playlistId: string) {
 }
 
 export async function addToPlaylist(playlistId: string, songId: string) {
-  await ownPlaylist(playlistId);
+  const { user } = await ownPlaylist(playlistId);
+  const song = await getSong(songId);
+  if (!song || (!song.isPublic && song.createdBy !== user.id)) throw new Error("Cizí soukromá písnička");
   await db()
     .insert(playlistItems)
     .values({
