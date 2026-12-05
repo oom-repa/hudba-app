@@ -1,10 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 /** Připojení ke kapele: šestimístný kód a jméno, účet není potřeba. */
 export function JoinForm() {
+  const router = useRouter();
+
   function join(form: FormData) {
     localStorage.setItem("liveName", String(form.get("name")));
-    window.location.href = `/live/${String(form.get("code")).trim().toUpperCase()}`;
+    router.push(`/live/${String(form.get("code")).trim().toUpperCase()}`);
   }
 
   return (
