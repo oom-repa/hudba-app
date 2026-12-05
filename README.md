@@ -2,7 +2,7 @@
 
 Prototyp: databáze písniček s akordy (ChordPro), zobrazení přes celou obrazovku s transpozicí, capo a auto-scrollem, playlisty s režimem „koncert“ a **živá session**, ve které celá kapela vidí stejnou písničku a pozici. Zadání: [Trello](https://trello.com/c/Zg9yYgxa).
 
-**Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle, Neon Auth (e-mail + heslo), Neon Realtime (živý dotaz na řádek session; záložně dotaz každou 1 s přes `LIVE_MODE=poll`). Hosting Vercel (`fra1`).
+**Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle, Neon Auth (e-mail + heslo), Neon Realtime (živý dotaz na řádek session; záložně dotaz každou 1 s – automaticky, když Realtime není dostupný, nebo vždy přes `LIVE_MODE=poll`). Hosting Vercel (`fra1`).
 
 ## Struktura
 

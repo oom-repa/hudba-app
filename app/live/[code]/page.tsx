@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { getNotesFor, getPlaylistSongs, getSession } from "@/lib/queries";
-import { liveMode, sealSessionQuery } from "@/lib/realtime";
+import { liveRealtime } from "@/lib/realtime";
 import { LiveView } from "@/components/live-view";
 
 export default async function LivePage({ params }: { params: Promise<{ code: string }> }) {
@@ -17,7 +17,6 @@ export default async function LivePage({ params }: { params: Promise<{ code: str
   const user = await currentUser();
   const songs = (await getPlaylistSongs(session.playlistId)).map((i) => i.song);
   const notes = user ? await getNotesFor(user.id, songs.map((s) => s.id)) : {};
-  const mode = liveMode();
 
   return (
     <LiveView
@@ -26,7 +25,7 @@ export default async function LivePage({ params }: { params: Promise<{ code: str
       songs={songs}
       notes={notes}
       initial={{ id: session.id, current_song_id: session.currentSongId, scroll_position: session.scrollPosition }}
-      realtime={mode === "realtime" ? { url: process.env.NEON_REALTIME_URL!, sealed: await sealSessionQuery(session.code) } : null}
+      realtime={await liveRealtime(session.code)}
     />
   );
 }

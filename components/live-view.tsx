@@ -36,24 +36,35 @@ function RealtimeState(props: Props & { realtime: NonNullable<Props["realtime"]>
   const [sealed] = useState(props.realtime.sealed); // obnovy jdou přes refreshQuery
   const refreshQuery = useCallback(async () => {
     const res = await fetch(`/api/live/${props.code}/seal`, { method: "POST" });
+    if (!res.ok) throw new Error("Obnova živého dotazu selhala");
     return (await res.json()) as SealedLiveQuery<LiveSession>;
   }, [props.code]);
   const { data, status } = useLiveQuery(sealed, { initialData: [props.initial], refreshQuery });
-  return <Session {...props} state={data?.[0] ?? props.initial} connection={status === "error" ? "chyba spojení" : "živě"} />;
+  // Dokud Realtime neběží (nedostupný, výpadek, obnova), stav se dotazuje každou sekundu.
+  const live = status === "live";
+  const polled = usePolledState(props.code, props.initial, !live);
+  return <Session {...props} state={live ? (data?.[0] ?? props.initial) : polled} connection={live ? "živě" : "každou 1 s"} />;
 }
 
-/** Záložní režim: stav session každou sekundu (LIVE_MODE=poll). */
+/** Záložní režim bez Realtime (LIVE_MODE=poll nebo Realtime nedostupný na serveru). */
 function PollingSession(props: Props) {
-  const [state, setState] = useState(props.initial);
+  const state = usePolledState(props.code, props.initial, true);
+  return <Session {...props} state={state} connection="každou 1 s" />;
+}
+
+/** Stav session dotazem na server každou sekundu (jen když `enabled`). */
+function usePolledState(code: string, initial: LiveSession, enabled: boolean) {
+  const [state, setState] = useState(initial);
   useEffect(() => {
+    if (!enabled) return;
     const timer = setInterval(async () => {
       if (document.hidden) return;
-      const res = await fetch(`/api/live/${props.code}`, { cache: "no-store" });
+      const res = await fetch(`/api/live/${code}`, { cache: "no-store" });
       if (res.ok) setState(await res.json());
     }, 1000);
     return () => clearInterval(timer);
-  }, [props.code]);
-  return <Session {...props} state={state} connection="každou 1 s" />;
+  }, [code, enabled]);
+  return state;
 }
 
 function Session({ code, isLeader, songs, notes, state, connection }: Props & { state: LiveSession; connection: string }) {

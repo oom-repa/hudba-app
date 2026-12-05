@@ -18,7 +18,17 @@ export function sealSessionQuery(code: string) {
   return realtime().seal({ query });
 }
 
-/** Režim živé session: "realtime" (výchozí) nebo "poll" (dotaz každou 1 s). */
-export function liveMode() {
-  return process.env.LIVE_MODE === "poll" ? "poll" : "realtime";
+/**
+ * Připojení k Realtime pro stránku živé session, nebo null = záložní režim (dotaz každou 1 s).
+ * Null při LIVE_MODE=poll, chybějícím nastavení nebo když Realtime nejde použít.
+ */
+export async function liveRealtime(code: string) {
+  const url = process.env.NEON_REALTIME_URL;
+  if (process.env.LIVE_MODE === "poll" || !url) return null;
+  try {
+    return { url, sealed: await sealSessionQuery(code) };
+  } catch (error) {
+    console.error("Realtime nedostupný, živá session jede v záložním režimu", error);
+    return null;
+  }
 }
