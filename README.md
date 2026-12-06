@@ -28,4 +28,6 @@ Tajemství pro session cookies se odvozuje z `DATABASE_URL` (viz `lib/auth.ts`),
 
 Projekt ve Vercelu napojený na repo, framework **Next.js** (nastavit výslovně), region funkcí `fra1`, build command `npm run vercel-build` (migrace + build; migrace běží jen pro produkci). Proměnné z `.env.example` jako *sensitive*. Seed jednorázově `npm run db:seed` (nebo obsah `seed.sql` v Neon SQL editoru). V Neonu musí být produkční adresa v *Auth → trusted domains* a v *Realtime → allowed origins*.
 
+Registrace jen pro e-maily nebo domény z env `ALLOWED_EMAILS` (čárkami, např. `jan@firma.cz,@mildblue.cz`; na Vercelu typ *plain*, prázdné = nikdo se nezaregistruje, přihlášení existujících účtů funguje dál). Skutečnou kontrolu dělá blokující webhook Neon Auth `user.before_create` v `app/api/neon-auth-webhook/route.ts` (URL `https://<adresa appky>/api/neon-auth-webhook` se nastavuje v Neon Auth, *Settings → Better Auth → Webhooks*); kontrola v `app/api/auth` dává jen hezčí hlášku.
+
 Záložně jde appka spustit z `Dockerfile` (migrace při startu).

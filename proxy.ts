@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
-// Bez přihlášení: úvodní stránka, připojení ke session kódem a její API, health.
+// Bez přihlášení: úvodní stránka, připojení ke session kódem a její API, health a webhook Neon Auth (ověřený podpisem).
 export default function proxy(request: NextRequest) {
   return auth().middleware({
     loginUrl: "/auth/sign-in",
-    publicRoutes: ["/", "/join", "/live", "/api/live", "/api/health"],
+    publicRoutes: ["/", "/join", "/live", "/api/live", "/api/health", "/api/neon-auth-webhook"],
   })(request);
 }
 
