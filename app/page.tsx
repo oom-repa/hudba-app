@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
+import { ensureDemoData } from "@/lib/demo-data";
 import { searchSongs } from "@/lib/queries";
 
 type Props = { searchParams: Promise<{ q?: string; mine?: string }> };
@@ -8,6 +9,7 @@ export default async function Home({ searchParams }: Props) {
   const user = await currentUser();
   if (!user) return <Landing />;
 
+  await ensureDemoData(user.id);
   const { q = "", mine } = await searchParams;
   const songs = await searchSongs(user.id, q, mine === "1");
 

@@ -60,3 +60,9 @@ export const sessions = pgTable("sessions", {
 });
 
 export type Song = typeof songs.$inferSelect;
+
+/** Uživatel už dostal ukázková data (lib/demo-data.ts). */
+export const demoSeeded = pgTable("demo_seeded", {
+  userId: text("user_id").primaryKey(),
+  seededAt: timestamp("seeded_at", { withTimezone: true }).notNull().defaultNow(),
+});

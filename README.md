@@ -6,6 +6,8 @@ Prototyp: databáze písniček s akordy (ChordPro), zobrazení přes celou obraz
 
 Vyzkoušení: na přihlašovací stránce stačí jméno `demo` a heslo `demo`; server je přeloží na demo účet `demo@zpevnik-demo.cz` a jeho heslo bere z env `DEMO_PASSWORD` (`lib/demo-account.ts`).
 
+Každý uživatel, který ještě nemá vlastní playlist ani písničku, dostane po přihlášení jednou ukázková data: 2 playlisty z lidovek, 3 písničky ★ moje a poznámku (`lib/demo-data.ts`, značka v tabulce `demo_seeded`).
+
 ## Struktura
 
 - `app/` – stránky a server actions (`app/actions.ts`), API pro živou session (`app/api/live`), `app/api/health`
