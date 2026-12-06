@@ -4,6 +4,8 @@ Prototyp: databáze písniček s akordy (ChordPro), zobrazení přes celou obraz
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle, Neon Auth (e-mail + heslo), Neon Realtime (živý dotaz na řádek session; záložně dotaz každou 1 s – automaticky, když Realtime není dostupný, nebo vždy přes `LIVE_MODE=poll`). Hosting Vercel (`fra1`).
 
+Vyzkoušení: na přihlašovací stránce stačí jméno `demo` a heslo `demo`; server je přeloží na demo účet `demo@zpevnik-demo.cz` a jeho heslo bere z env `DEMO_PASSWORD` (`lib/demo-account.ts`).
+
 ## Struktura
 
 - `app/` – stránky a server actions (`app/actions.ts`), API pro živou session (`app/api/live`), `app/api/health`
