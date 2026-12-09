@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { SignOutButton } from "@/components/sign-out-button";
+import { FeedbackButton, FeedbackRoot } from "@/components/feedback";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Zpěvník – písničky pro kapelu" };
@@ -27,6 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/join" className="text-sm">
             Připojit se ke kapele
           </Link>
+          <FeedbackButton />
           <div className="ml-auto text-sm">
             {user ? (
               <span className="flex items-center gap-3">
@@ -39,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main>{children}</main>
+        <FeedbackRoot />
       </body>
     </html>
   );

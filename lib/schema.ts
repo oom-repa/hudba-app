@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, primaryKey, real, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
 
@@ -65,4 +65,25 @@ export type Song = typeof songs.$inferSelect;
 export const demoSeeded = pgTable("demo_seeded", {
   userId: text("user_id").primaryKey(),
   seededAt: timestamp("seeded_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Zpětná vazba z appky (migrations/003_feedback.sql, lib/feedback.ts). */
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  kind: text("kind").notNull(),
+  message: text("message").notNull().default(""),
+  rating: text("rating"),
+  who: text("who").notNull().default(""),
+  od: text("od").notNull().default(""),
+  url: text("url").notNull().default(""),
+  version: text("version").notNull().default(""),
+  userId: text("user_id"),
+  userEmail: text("user_email"),
+  role: text("role").notNull().default(""),
+  userAgent: text("user_agent").notNull().default(""),
+  viewport: text("viewport").notNull().default(""),
+  lastError: text("last_error").notNull().default(""),
+  context: jsonb("context").$type<Record<string, string | number | boolean>>().notNull().default({}),
+  githubIssueUrl: text("github_issue_url"),
 });

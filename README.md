@@ -57,11 +57,19 @@ Amatérské a poloprofesionální kapely, muzikanti hrající z tabletu nebo mob
 
 ## Struktura
 
-- `app/` – stránky a server actions (`app/actions.ts`), API pro živou session (`app/api/live`), `app/api/health`
+- `app/` – stránky a server actions (`app/actions.ts`), API pro živou session (`app/api/live`), zpětná vazba (`app/api/feedback`), `app/api/health`
 - `components/` – zobrazení písničky, editor, playlist, koncert, živá session
 - `lib/` – databáze (`db.ts`, `schema.ts`, `queries.ts`), přihlášení (`auth.ts`), ChordPro (`chordpro.ts`), Realtime (`realtime.ts`)
 - `migrations/*.sql` + `scripts/migrate.mjs` – migrace (tabulka `_migrations`), `seed.sql` – 10 lidových písniček
-- `proxy.ts` – přihlášení vyžadováno všude kromě úvodu, připojení ke session a health
+- `proxy.ts` – přihlášení vyžadováno všude kromě úvodu, připojení ke session, zpětné vazby a health
+
+## Zpětná vazba
+
+- Tlačítko **💬 Zpětná vazba** v hlavičce (i pro nepřihlášené; v koncertu a živé session schované, ať nepřekáží akordům): typ Chyba / Nápad / Dojem, text s diktováním, nepovinně „Kdo jste“.
+- Po dohrání playlistu (tlačítko **Dohráno ✓** v koncertu i v živé session) se appka jednou za návštěvu zeptá „Dalo se podle toho hrát?“ (👍/👎 + věta); přiloží počet písniček, jestli šlo o živou session, režim spojení (realtime / dotazování) a roli.
+- U písničky odkaz „Chyba v akordech / textu?“ s předvyplněným názvem.
+- Samo se přiloží: stránka, verze (commit z `VERCEL_GIT_COMMIT_SHA`), účet a role, prohlížeč, velikost okna, poslední chyba z konzole. Odkaz `?od=jmeno` se uloží do cookie `od` a přidá se ke všemu, co člověk pošle.
+- Ukládá se do tabulky `feedback` (`migrations/003_feedback.sql`) a s `FEEDBACK_GITHUB_TOKEN` i jako issue do soukromého repa `FEEDBACK_GITHUB_REPO` (výchozí `oom-repa/zpetna-vazba`) se štítkem `hudba-app`. Token zůstává na serveru (`app/api/feedback`), obsah zpětné vazby do tohohle repa nepatří.
 
 ## Spuštění
 
