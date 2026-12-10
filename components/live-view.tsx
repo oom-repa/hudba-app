@@ -7,6 +7,7 @@ import { setSessionSong } from "@/app/actions";
 import type { LiveSession } from "@/lib/realtime";
 import { useStored } from "@/lib/use-stored";
 import type { Song } from "@/lib/schema";
+import { FeedbackQuestion, shouldAskQuestion } from "./feedback";
 import { SongView } from "./song-view";
 
 type Props = {
@@ -70,6 +71,7 @@ function usePolledState(code: string, initial: LiveSession, enabled: boolean) {
 function Session({ code, isLeader, songs, notes, state, connection }: Props & { state: LiveSession; connection: string }) {
   const [name] = useStored("liveName", "");
   const lastSent = useRef(0);
+  const [asking, setAsking] = useState(false);
 
   const index = Math.max(0, songs.findIndex((s) => s.id === state.current_song_id));
   const song = songs[index];
@@ -85,25 +87,54 @@ function Session({ code, isLeader, songs, notes, state, connection }: Props & { 
   );
 
   if (!song) return <p className="p-6 text-zinc-400">Playlist je prázdný.</p>;
+  const last = index === songs.length - 1;
 
   return (
-    <SongView key={song.id} song={song} note={notes[song.id]} onScroll={isLeader ? reportScroll : undefined} position={isLeader ? undefined : state.scroll_position}>
-      <span className="ml-auto flex items-center gap-2">
-        <span className="rounded bg-amber-500 px-2 py-1 font-mono font-bold text-black">{code}</span>
-        <span className="text-zinc-400">
-          {isLeader ? "leader" : name || "host"} · {connection} · {index + 1}/{songs.length}
+    <>
+      <SongView
+        key={song.id}
+        song={song}
+        note={notes[song.id]}
+        onScroll={isLeader ? reportScroll : undefined}
+        position={isLeader ? undefined : state.scroll_position}
+      >
+        <span className="ml-auto flex items-center gap-2">
+          <span className="rounded bg-amber-500 px-2 py-1 font-mono font-bold text-black">{code}</span>
+          <span className="text-zinc-400">
+            {isLeader ? "leader" : name || "host"} · {connection} · {index + 1}/{songs.length}
+          </span>
+          {isLeader && (
+            <>
+              <button className="btn" disabled={index === 0} onClick={() => setSessionSong(code, songs[index - 1].id)}>
+                ◀
+              </button>
+              {!last && (
+                <button className="btn-primary" onClick={() => setSessionSong(code, songs[index + 1].id)}>
+                  Další ▶
+                </button>
+              )}
+            </>
+          )}
+          {last && (
+            <button className="btn-primary" onClick={() => shouldAskQuestion() && setAsking(true)}>
+              Dohráno ✓
+            </button>
+          )}
         </span>
-        {isLeader && (
-          <>
-            <button className="btn" disabled={index === 0} onClick={() => setSessionSong(code, songs[index - 1].id)}>
-              ◀
-            </button>
-            <button className="btn-primary" disabled={index === songs.length - 1} onClick={() => setSessionSong(code, songs[index + 1].id)}>
-              Další ▶
-            </button>
-          </>
-        )}
-      </span>
-    </SongView>
+      </SongView>
+      {asking && (
+        <FeedbackQuestion
+          question="Dalo se podle toho hrát?"
+          context={{
+            Režim: "živá session",
+            Písniček: songs.length,
+            "Živá session": true,
+            "Režim spojení": connection === "živě" ? "realtime (živě)" : "dotazování každou 1 s",
+            "Role v session": isLeader ? "leader" : "host",
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }
