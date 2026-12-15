@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { DEMO_ACCOUNTS, DEMO_GUEST } from "@/lib/demo-account";
+import { DemoReset } from "@/components/demo-reset";
 import { DEMO_PURPOSE, DEMO_SIMULATED, DEMO_STEPS, DEMO_WORKS } from "@/lib/demo-about";
 
 export const metadata = { title: "O tomto demu – Zpěvník" };
@@ -62,6 +63,15 @@ export default async function AboutDemoPage() {
             <li key={t}>{t}</li>
           ))}
         </ol>
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-xl font-semibold">Vrátit demo do výchozího stavu</h2>
+        <p className="mb-3 text-zinc-400">
+          Smaže všechno, co v demu vzniklo (písničky, playlisty, poznámky a session demo účtů i kapely Pod Lípou), a nahraje
+          výchozí sadu znovu s daty k dnešku. Účty mimo demo se nemění.
+        </p>
+        <DemoReset />
       </section>
 
       {!user && (

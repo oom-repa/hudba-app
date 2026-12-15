@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { plainTextToChordPro } from "@/lib/chordpro";
 import { db } from "@/lib/db";
+import { resetDemoData } from "@/lib/demo-data";
 import { canEditSong, canSeeSong, getAccessiblePlaylist, getBandByInvite, getSession, getSong, isBandMember } from "@/lib/queries";
 import { bandMembers, bands, playlistItems, playlists, sessions, songNotes, songs, userSongs } from "@/lib/schema";
 
@@ -219,4 +220,10 @@ export async function importSongs(input: ImportInput[], visibilityValue: string,
     redirect(`/playlists/${playlist.id}`);
   }
   redirect(vis.bandId ? `/bands/${vis.bandId}` : "/?mine=1");
+}
+
+/** „Přegenerovat demo data“ (stránka O tomto demu): demo do výchozího stavu, data k dnešku. */
+export async function regenerateDemoData() {
+  await resetDemoData();
+  revalidatePath("/", "layout");
 }

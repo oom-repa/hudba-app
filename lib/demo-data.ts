@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "./db";
-import { demoAccountByEmail, type DemoAccount } from "./demo-account";
+import { DEMO_ACCOUNTS, demoAccountByEmail, type DemoAccount } from "./demo-account";
 import {
   DEMO_BAND,
   DEMO_BAND_ID,
@@ -168,3 +168,37 @@ export async function ensureDemoSession() {
   return DEMO_SESSION_CODE;
 }
 
+
+/**
+ * „Přegenerovat demo data“: smaže všechno, co patří demo účtům a demo kapele (písničky, playlisty,
+ * poznámky, session, členství), a nahraje výchozí sadu znovu s daty k dnešku. Data běžných
+ * uživatelů nemění (jen z jejich playlistů zmizí smazané demo písničky). Lidovky ze seed.sql zůstávají.
+ */
+export async function resetDemoData(today = new Date()) {
+  const demoUsers = sql`(SELECT user_id FROM demo_accounts)`;
+  const owners = sql`(SELECT user_id FROM demo_accounts UNION SELECT ${DEMO_LEADER_PLACEHOLDER}::text)`;
+  await db().transaction(async (tx) => {
+    const demoSongs = sql`(SELECT id FROM songs WHERE band_id = ${DEMO_BAND_ID} OR created_by IN ${owners})`;
+    const demoPlaylists = sql`(SELECT id FROM playlists WHERE band_id = ${DEMO_BAND_ID} OR user_id IN ${owners})`;
+    await tx.execute(
+      sql`DELETE FROM sessions WHERE code = ${DEMO_SESSION_CODE} OR leader_id IN ${owners}
+          OR playlist_id IN ${demoPlaylists} OR current_song_id IN ${demoSongs}`,
+    );
+    await tx.execute(sql`DELETE FROM playlists WHERE id IN ${demoPlaylists}`);
+    await tx.execute(sql`DELETE FROM songs WHERE id IN ${demoSongs}`);
+    await tx.execute(sql`DELETE FROM user_songs WHERE user_id IN ${demoUsers}`);
+    await tx.execute(sql`DELETE FROM song_notes WHERE user_id IN ${demoUsers}`);
+    await tx.execute(sql`DELETE FROM band_members WHERE user_id IN ${demoUsers}`);
+    await tx.execute(sql`DELETE FROM bands WHERE id = ${DEMO_BAND_ID} OR created_by IN ${owners}`);
+    await tx.execute(sql`DELETE FROM demo_seeded WHERE user_id IN ${demoUsers}`);
+
+    await seedSharedDemo(tx, today);
+    const registered = await tx.select().from(demoAccounts);
+    for (const row of registered) {
+      const account = DEMO_ACCOUNTS.find((a) => a.email === row.email);
+      if (!account) continue;
+      await tx.insert(demoSeeded).values({ userId: row.userId }).onConflictDoNothing();
+      await seedDemoAccount(tx, row.userId, account);
+    }
+  });
+}
