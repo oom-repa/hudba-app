@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { convertPlainText, saveSong } from "@/app/actions";
 import type { Song } from "@/lib/schema";
@@ -32,6 +33,12 @@ export function SongEditor({ song, bands, defaultBandId }: { song?: Song; bands:
         <VisibilitySelect bands={bands} defaultValue={songVisibility(song, bands, defaultBandId)} />
         <button className="btn-primary">Uložit písničku</button>
 
+        <p className="text-sm text-zinc-400">
+          Víc písniček najednou?{" "}
+          <Link href="/songs/import" className="text-amber-400">
+            Hromadný import ze souborů nebo textu
+          </Link>
+        </p>
         <details className="rounded-lg border border-zinc-800 p-3">
           <summary className="cursor-pointer text-sm">Import z prostého textu (akordy nad řádky)</summary>
           <textarea value={plain} onChange={(e) => setPlain(e.target.value)} rows={8} className="input mt-2 font-mono" />

@@ -58,6 +58,9 @@ export default async function BandPage({ params }: { params: Promise<{ id: strin
           <Link href={`/songs/new?band=${band.id}`} className="text-sm text-amber-400">
             + Nová písnička
           </Link>
+          <Link href={`/songs/import?band=${band.id}`} className="text-sm text-amber-400">
+            + Hromadný import
+          </Link>
         </div>
         <ul className="divide-y divide-zinc-800">
           {songs.map((s) => (

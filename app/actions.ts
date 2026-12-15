@@ -176,3 +176,47 @@ export async function joinBand(inviteCode: string) {
     .onConflictDoNothing();
   redirect(`/bands/${band.id}`);
 }
+
+type ImportInput = { title: string; artist: string; key: string; capo: number; tempo: number | null; body: string };
+
+/**
+ * Hromadný import (lib/song-import.ts rozpozná písničky v prohlížeči): uloží je najednou jako
+ * soukromé nebo do repertoáru kapely, přidá do „mých písniček“ a volitelně z nich založí playlist.
+ */
+export async function importSongs(input: ImportInput[], visibilityValue: string, playlistName: string) {
+  const user = await requireUser();
+  const vis = await visibility(user.id, visibilityValue || "private");
+  const values = input
+    .filter((s) => String(s.title ?? "").trim())
+    .slice(0, 200)
+    .map((s) => ({
+      title: String(s.title).trim().slice(0, 200),
+      artist: String(s.artist ?? "").slice(0, 200),
+      key: String(s.key ?? "").slice(0, 10),
+      capo: Number(s.capo) || 0,
+      tempo: Number(s.tempo) > 0 ? Number(s.tempo) : null,
+      bodyChordpro: String(s.body ?? ""),
+      createdBy: user.id,
+      ...vis,
+    }));
+  if (values.length === 0) throw new Error("Žádná písnička k importu");
+
+  const created = await db().insert(songs).values(values).returning({ id: songs.id });
+  await db()
+    .insert(userSongs)
+    .values(created.map((c) => ({ userId: user.id, songId: c.id })))
+    .onConflictDoNothing();
+
+  const name = playlistName.trim();
+  if (name) {
+    const [playlist] = await db()
+      .insert(playlists)
+      .values({ userId: user.id, name, bandId: vis.bandId })
+      .returning({ id: playlists.id });
+    await db()
+      .insert(playlistItems)
+      .values(created.map((c, i) => ({ playlistId: playlist.id, songId: c.id, position: i + 1 })));
+    redirect(`/playlists/${playlist.id}`);
+  }
+  redirect(vis.bandId ? `/bands/${vis.bandId}` : "/?mine=1");
+}

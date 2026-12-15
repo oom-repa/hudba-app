@@ -24,6 +24,9 @@ export default async function Home({ searchParams }: Props) {
         <Link href="/play?shuffle=library" className="btn">
           🔀 Náhodně celou knihovnu
         </Link>
+        <Link href="/songs/import" className="btn">
+          📥 Hromadný import
+        </Link>
       </form>
       <ul className="divide-y divide-zinc-800">
         {songs.map((song) => (
