@@ -155,3 +155,14 @@ export async function getBandSongs(bandId: string) {
     .where(eq(songs.bandId, bandId))
     .orderBy(asc(songs.title));
 }
+
+/** Poslední živé session z playlistů kapely (pro rychlé připojení). */
+export async function getBandSessions(bandId: string) {
+  return db()
+    .select({ code: sessions.code, playlistName: playlists.name, createdAt: sessions.createdAt })
+    .from(sessions)
+    .innerJoin(playlists, eq(playlists.id, sessions.playlistId))
+    .where(eq(playlists.bandId, bandId))
+    .orderBy(sql`${sessions.createdAt} DESC`)
+    .limit(3);
+}

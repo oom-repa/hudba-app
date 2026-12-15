@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createPlaylist } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
-import { getBand, getBandMembers, getBandPlaylists, getBandSongs } from "@/lib/queries";
+import { getBand, getBandMembers, getBandPlaylists, getBandSessions, getBandSongs } from "@/lib/queries";
 import { CopyLink } from "@/components/copy-link";
 
 export default async function BandPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +13,11 @@ export default async function BandPage({ params }: { params: Promise<{ id: strin
   const members = await getBandMembers(band.id);
   if (!members.some((m) => m.userId === user.id)) notFound();
 
-  const [playlists, songs] = await Promise.all([getBandPlaylists(band.id), getBandSongs(band.id)]);
+  const [playlists, songs, liveSessions] = await Promise.all([
+    getBandPlaylists(band.id),
+    getBandSongs(band.id),
+    getBandSessions(band.id),
+  ]);
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const invite = `${origin}/bands/invite/${band.inviteCode}`;
@@ -26,6 +30,21 @@ export default async function BandPage({ params }: { params: Promise<{ id: strin
           Členové: {members.map((m) => m.name + (m.role === "owner" ? " (zakladatel)" : "")).join(", ")}
         </p>
       </div>
+
+      {liveSessions.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-lg font-semibold">Živé session kapely</h2>
+          <ul className="space-y-1">
+            {liveSessions.map((s) => (
+              <li key={s.code}>
+                <Link href={`/live/${s.code}`} className="text-amber-400">
+                  📡 {s.playlistName} · kód <span className="font-mono">{s.code}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Pozvat spoluhráče</h2>

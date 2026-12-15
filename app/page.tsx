@@ -2,6 +2,8 @@ import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { ensureDemoData } from "@/lib/demo-data";
 import { searchSongs } from "@/lib/queries";
+import { DemoLogin } from "@/components/demo-login";
+import { DEMO_ACCOUNTS, DEMO_GUEST } from "@/lib/demo-account";
 
 type Props = { searchParams: Promise<{ q?: string; mine?: string }> };
 
@@ -9,7 +11,7 @@ export default async function Home({ searchParams }: Props) {
   const user = await currentUser();
   if (!user) return <Landing />;
 
-  await ensureDemoData(user.id);
+  await ensureDemoData(user);
   const { q = "", mine } = await searchParams;
   const songs = await searchSongs(user.id, q, mine === "1");
 
@@ -65,6 +67,9 @@ function Landing() {
         <Link href="/join" className="btn">
           Mám kód od kapely
         </Link>
+      </div>
+      <div className="mx-auto mt-10 max-w-sm">
+        <DemoLogin accounts={DEMO_ACCOUNTS.map(({ name, description }) => ({ name, description }))} guest={DEMO_GUEST} />
       </div>
     </div>
   );

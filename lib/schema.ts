@@ -92,6 +92,14 @@ export const demoSeeded = pgTable("demo_seeded", {
   seededAt: timestamp("seeded_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Demo účty a jejich user_id v Neon Auth (migrations/005_demo_accounts.sql). */
+export const demoAccounts = pgTable("demo_accounts", {
+  email: text("email").primaryKey(),
+  userId: text("user_id").notNull(),
+  role: text("role").notNull(),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Zpětná vazba z appky (migrations/003_feedback.sql, lib/feedback.ts). */
 export const feedback = pgTable("feedback", {
   id: uuid("id").primaryKey().defaultRandom(),
