@@ -42,7 +42,7 @@ Zpěvník pro kapelu: písničky s akordy u všech slok přes celou obrazovku, p
 5. V knihovně dej „📥 Hromadný import“, vlož pár písniček oddělených řádkem --- a ulož je rovnou jako playlist.
 
 **Jak demo funguje technicky**
-- Demo účty jsou v `lib/demo-account.ts` (jeden na roli). Tlačítko pošle demo jméno a heslo `demo`; server (`app/api/auth/[...path]`) ho přeloží na e-mail demo účtu a heslo odvozené z tajemství serveru (`DEMO_PASSWORD`, jinak `DATABASE_URL`). Když účet v Neon Auth ještě není, sám ho založí (demo e-maily jsou povolené i ve webhooku registrace). Funguje i na preview nasazeních.
+- Demo účty jsou v `lib/demo-account.ts` (jeden na roli). Tlačítko pošle demo jméno a heslo `demo`; server (`app/api/auth/[...path]`) ho přeloží na e-mail demo účtu a heslo odvozené z tajemství serveru (`DATABASE_URL`, záložně `DEMO_PASSWORD`; produkce i preview sdílí databázi i Neon Auth, takže heslo vyjde stejně). Když účet v Neon Auth ještě není, sám ho založí (demo e-maily jsou povolené i ve webhooku registrace). Funguje i na preview nasazeních.
 - Obsah dema je v `lib/demo-content.ts` (kapela, její písničky, playlisty s daty relativně k dnešku, živá session `KAPELA`) a zakládá se při prvním přihlášení demo účtu (`lib/demo-data.ts`, user_id demo účtů v tabulce `demo_accounts`).
 - Běžný nový uživatel, který ještě nemá vlastní playlist ani písničku, dostane po přihlášení jednou ukázková data: 2 playlisty z lidovek, 3 písničky ★ moje a poznámku (značka v tabulce `demo_seeded`).
 

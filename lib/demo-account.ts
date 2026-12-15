@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
  * Demo účty: jeden pro každou roli, přihlášení jedním klikem („Vyzkoušet jako …“) nebo
  * demo jménem a heslem `demo`. Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server
  * (app/api/auth/[...path]) přeloží demo jméno na e-mail demo účtu a heslo odvodí z tajemství
- * na serveru (env `DEMO_PASSWORD`, jinak `DATABASE_URL`). Účet, který ještě neexistuje,
+ * na serveru (`DATABASE_URL`, záložně env `DEMO_PASSWORD`). Účet, který ještě neexistuje,
  * server při prvním přihlášení sám založí; registrace ani heslo v kódu nejsou potřeba.
  */
 
@@ -89,7 +89,11 @@ export function resolveDemoLogin(
   return account ? { account, email: account.email, password: demoAccountPassword(account.email, secret) } : null;
 }
 
-/** Tajemství pro hesla demo účtů: `DEMO_PASSWORD`, jinak odvozené z `DATABASE_URL`. */
+/**
+ * Tajemství pro hesla demo účtů: `DATABASE_URL` (stejná pro produkci i preview, které sdílí
+ * jednu databázi a jeden Neon Auth; jinak by se účet založený v jednom prostředí v druhém
+ * nepřihlásil), záložně `DEMO_PASSWORD`.
+ */
 export function demoSecret(env: Record<string, string | undefined> = process.env): string | undefined {
-  return env.DEMO_PASSWORD || env.DATABASE_URL || undefined;
+  return env.DATABASE_URL || env.DEMO_PASSWORD || undefined;
 }
