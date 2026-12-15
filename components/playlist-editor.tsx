@@ -7,7 +7,15 @@ import { removeFromPlaylist, reorderPlaylist, startSession } from "@/app/actions
 type Item = { id: string; title: string; artist: string };
 
 /** Řazení playlistu tažením (na mobilu šipkami), odebrání, přehrání a živá session. */
-export function PlaylistEditor({ playlist, items: initial }: { playlist: { id: string; name: string }; items: Item[] }) {
+export function PlaylistEditor({
+  playlist,
+  band,
+  items: initial,
+}: {
+  playlist: { id: string; name: string };
+  band: { id: string; name: string } | null;
+  items: Item[];
+}) {
   const [items, setItems] = useState(initial);
   const [dragged, setDragged] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
@@ -23,6 +31,15 @@ export function PlaylistEditor({ playlist, items: initial }: { playlist: { id: s
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
       <h1 className="text-2xl font-bold">{playlist.name}</h1>
+      {band && (
+        <p className="text-sm text-zinc-400">
+          Playlist kapely{" "}
+          <Link href={`/bands/${band.id}`} className="text-amber-400">
+            {band.name}
+          </Link>
+          : upravovat ho a spustit živou session může kterýkoli člen.
+        </p>
+      )}
       <div className="my-4 flex flex-wrap gap-2">
         <Link href={`/play?playlist=${playlist.id}`} className="btn-primary">
           ▶ Koncert

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getNotesFor, getPlaylist, getPlaylistSongs, getVisibleSongs } from "@/lib/queries";
+import { getAccessiblePlaylist, getNotesFor, getPlaylistSongs, getVisibleSongs } from "@/lib/queries";
 import { ConcertView } from "@/components/concert-view";
 
 type Props = { searchParams: Promise<{ playlist?: string; shuffle?: string }> };
@@ -12,8 +12,8 @@ export default async function PlayPage({ searchParams }: Props) {
 
   let songs;
   if (playlistId) {
-    const playlist = await getPlaylist(playlistId);
-    if (playlist?.userId !== user.id) notFound();
+    const playlist = await getAccessiblePlaylist(user.id, playlistId);
+    if (!playlist) notFound();
     songs = (await getPlaylistSongs(playlistId)).map((i) => i.song);
   } else {
     songs = await getVisibleSongs(user.id);

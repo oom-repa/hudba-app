@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isEmailAllowed } from "../lib/allowed-emails.ts";
-import { DEMO_EMAIL } from "../lib/demo-account.ts";
+import { DEMO_ACCOUNTS } from "../lib/demo-account.ts";
+
+const DEMO_EMAIL = DEMO_ACCOUNTS[0].email;
 
 test("povolený e-mail i doména, bez ohledu na velikost písmen a mezery", () => {
   const list = " Jan@Firma.cz , @mildblue.cz ";
