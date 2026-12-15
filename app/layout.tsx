@@ -22,11 +22,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav className="flex gap-4 text-sm">
               <Link href="/">Knihovna</Link>
               <Link href="/playlists">Playlisty</Link>
+              <Link href="/bands">Kapely</Link>
               <Link href="/songs/new">Nová písnička</Link>
             </nav>
           )}
           <Link href="/join" className="text-sm">
-            Připojit se ke kapele
+            Živá session (kód)
           </Link>
           <FeedbackButton />
           <div className="ml-auto text-sm">

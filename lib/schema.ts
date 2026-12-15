@@ -12,6 +12,8 @@ export const songs = pgTable("songs", {
   bodyChordpro: text("body_chordpro").notNull().default(""),
   createdBy: text("created_by").notNull(),
   isPublic: boolean("is_public").notNull().default(true),
+  /** Repertoár kapely (migrations/004_bands.sql): vidí a upravují ji členové. */
+  bandId: uuid("band_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -29,6 +31,8 @@ export const playlists = pgTable("playlists", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id").notNull(),
   name: text("name").notNull(),
+  /** Playlist kapely: upravují ho všichni členové. NULL = osobní playlist. */
+  bandId: uuid("band_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -60,6 +64,27 @@ export const sessions = pgTable("sessions", {
 });
 
 export type Song = typeof songs.$inferSelect;
+
+/** Kapela jako sdílený prostor (migrations/004_bands.sql). */
+export const bands = pgTable("bands", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  inviteCode: text("invite_code").notNull().unique(),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const bandMembers = pgTable(
+  "band_members",
+  {
+    bandId: uuid("band_id").notNull(),
+    userId: text("user_id").notNull(),
+    name: text("name").notNull().default(""),
+    role: text("role").notNull().default("member"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.bandId, t.userId] })],
+);
 
 /** Uživatel už dostal ukázková data (lib/demo-data.ts). */
 export const demoSeeded = pgTable("demo_seeded", {

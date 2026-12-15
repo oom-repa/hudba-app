@@ -6,10 +6,28 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { plainTextToChordPro } from "@/lib/chordpro";
 import { db } from "@/lib/db";
-import { getPlaylist, getSession, getSong } from "@/lib/queries";
-import { playlistItems, playlists, sessions, songNotes, songs, userSongs } from "@/lib/schema";
+import { canEditSong, canSeeSong, getAccessiblePlaylist, getBandByInvite, getSession, getSong, isBandMember } from "@/lib/queries";
+import { bandMembers, bands, playlistItems, playlists, sessions, songNotes, songs, userSongs } from "@/lib/schema";
 
-// Oprávnění (v původním zadání RLS) hlídáme tady: upravovat smí jen autor/vlastník.
+// Oprávnění (v původním zadání RLS) hlídáme tady: upravovat smí autor/vlastník, u kapely kterýkoli člen.
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const randomCode = (length: number) =>
+  Array.from({ length }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
+
+/**
+ * Viditelnost z formuláře: "public", "private" nebo "band:<id>" (repertoár kapely, jen pro členy).
+ * Kapelu ověří členstvím; cizí kapela spadne na soukromou.
+ */
+async function visibility(userId: string, value: FormDataEntryValue | null) {
+  const raw = String(value ?? "public");
+  if (raw.startsWith("band:")) {
+    const bandId = raw.slice(5);
+    if (await isBandMember(userId, bandId)) return { isPublic: false, bandId };
+    return { isPublic: false, bandId: null };
+  }
+  return { isPublic: raw !== "private", bandId: null };
+}
 
 export async function saveSong(formData: FormData) {
   const user = await requireUser();
@@ -22,12 +40,14 @@ export async function saveSong(formData: FormData) {
     capo: Number(formData.get("capo") ?? 0),
     tempo: tempo > 0 ? tempo : null,
     bodyChordpro: String(formData.get("body") ?? ""),
-    isPublic: formData.get("isPublic") === "on",
+    ...(await visibility(user.id, formData.get("visibility"))),
   };
 
   let songId = id;
   if (id) {
-    await db().update(songs).set(values).where(and(eq(songs.id, id), eq(songs.createdBy, user.id)));
+    const song = await getSong(id);
+    if (!song || !(await canEditSong(user.id, song))) throw new Error("Cizí písnička");
+    await db().update(songs).set(values).where(eq(songs.id, id));
   } else {
     const [created] = await db().insert(songs).values({ ...values, createdBy: user.id }).returning({ id: songs.id });
     songId = created.id;
@@ -57,26 +77,30 @@ export async function saveNote(songId: string, note: string) {
     .onConflictDoUpdate({ target: [songNotes.userId, songNotes.songId], set: { note } });
 }
 
+/** Nový playlist: osobní, nebo (pole bandId) společný playlist kapely. */
 export async function createPlaylist(formData: FormData) {
   const user = await requireUser();
+  const bandId = String(formData.get("bandId") ?? "");
+  if (bandId && !(await isBandMember(user.id, bandId))) throw new Error("Cizí kapela");
   const [playlist] = await db()
     .insert(playlists)
-    .values({ userId: user.id, name: String(formData.get("name")) })
+    .values({ userId: user.id, name: String(formData.get("name")), bandId: bandId || null })
     .returning();
   redirect(`/playlists/${playlist.id}`);
 }
 
+/** Playlist uživatele nebo jeho kapely (upravovat smí všichni členové). */
 async function ownPlaylist(playlistId: string) {
   const user = await requireUser();
-  const playlist = await getPlaylist(playlistId);
-  if (playlist?.userId !== user.id) throw new Error("Cizí playlist");
+  const playlist = await getAccessiblePlaylist(user.id, playlistId);
+  if (!playlist) throw new Error("Cizí playlist");
   return { user, playlist };
 }
 
 export async function addToPlaylist(playlistId: string, songId: string) {
   const { user } = await ownPlaylist(playlistId);
   const song = await getSong(songId);
-  if (!song || (!song.isPublic && song.createdBy !== user.id)) throw new Error("Cizí soukromá písnička");
+  if (!song || !(await canSeeSong(user.id, song))) throw new Error("Cizí soukromá písnička");
   await db()
     .insert(playlistItems)
     .values({
@@ -105,6 +129,7 @@ export async function reorderPlaylist(playlistId: string, itemIds: string[]) {
   revalidatePath(`/playlists/${playlistId}`);
 }
 
+/** Živou session smí spustit kdokoli, kdo má k playlistu přístup (u kapely kterýkoli člen). */
 export async function startSession(playlistId: string) {
   const { user } = await ownPlaylist(playlistId);
   const [first] = await db()
@@ -114,7 +139,7 @@ export async function startSession(playlistId: string) {
     .orderBy(playlistItems.position)
     .limit(1);
 
-  const code = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  const code = randomCode(6);
   await db().insert(sessions).values({ code, playlistId, leaderId: user.id, currentSongId: first?.songId ?? null });
   redirect(`/live/${code}`);
 }
@@ -125,4 +150,29 @@ export async function setSessionSong(code: string, songId: string) {
   const session = await getSession(code);
   if (session?.leaderId !== user.id) throw new Error("Jen leader může přepínat");
   await db().update(sessions).set({ currentSongId: songId, scrollPosition: 0 }).where(eq(sessions.id, session.id));
+}
+
+/** Založí kapelu; zakladatel je její první člen (owner). */
+export async function createBand(formData: FormData) {
+  const user = await requireUser();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Chybí název kapely");
+  const [band] = await db()
+    .insert(bands)
+    .values({ name, inviteCode: randomCode(10), createdBy: user.id })
+    .returning({ id: bands.id });
+  await db().insert(bandMembers).values({ bandId: band.id, userId: user.id, name: user.name || user.email, role: "owner" });
+  redirect(`/bands/${band.id}`);
+}
+
+/** Přidá přihlášeného uživatele do kapely podle kódu z pozvánky. */
+export async function joinBand(inviteCode: string) {
+  const user = await requireUser();
+  const band = await getBandByInvite(inviteCode);
+  if (!band) throw new Error("Pozvánka neplatí");
+  await db()
+    .insert(bandMembers)
+    .values({ bandId: band.id, userId: user.id, name: user.name || user.email })
+    .onConflictDoNothing();
+  redirect(`/bands/${band.id}`);
 }
