@@ -29,6 +29,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/join" className="text-sm">
             Živá session (kód)
           </Link>
+          <Link href="/demo" className="text-sm text-zinc-400">
+            O tomto demu
+          </Link>
           <FeedbackButton />
           <div className="ml-auto text-sm">
             {user ? (
