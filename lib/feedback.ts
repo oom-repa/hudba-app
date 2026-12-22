@@ -1,3 +1,5 @@
+import { GITHUB_TIMEOUT_MS } from "./feedback-limit.ts";
+
 /**
  * Zpětná vazba: co posílá prohlížeč, jak z toho vznikne issue a odeslání na GitHub.
  * Bez importů přes `@/`, ať jde testovat přes `node --test`.
@@ -104,6 +106,7 @@ export async function createFeedbackIssue(issue: ReturnType<typeof feedbackIssue
   const repo = process.env.FEEDBACK_GITHUB_REPO || DEFAULT_FEEDBACK_REPO;
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
     method: "POST",
+    signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",

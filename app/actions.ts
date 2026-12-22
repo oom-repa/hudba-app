@@ -222,8 +222,9 @@ export async function importSongs(input: ImportInput[], visibilityValue: string,
   redirect(vis.bandId ? `/bands/${vis.bandId}` : "/?mine=1");
 }
 
-/** „Přegenerovat demo data“ (stránka O tomto demu): demo do výchozího stavu, data k dnešku. */
+/** „Přegenerovat demo data“ (stránka O tomto demu): demo do výchozího stavu, data k dnešku. Jen po přihlášení. */
 export async function regenerateDemoData() {
+  await requireUser();
   await resetDemoData();
   revalidatePath("/", "layout");
 }
