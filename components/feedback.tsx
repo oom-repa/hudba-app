@@ -28,7 +28,7 @@ async function sendFeedback(data: { kind: FeedbackKind; message: string; rating?
       lastError,
     }),
   });
-  if (!res.ok) throw new Error("Odeslání selhalo");
+  if (!res.ok) throw new Error(res.status === 429 ? ((await res.json().catch(() => null)) as { error?: string } | null)?.error : "Odeslání se nepovedlo, zkuste to znovu.");
 }
 
 /** Jednou v layoutu: zachytává chyby z konzole, ukládá `?od=jmeno` do cookie a vykresluje panel. */
@@ -100,6 +100,7 @@ function FeedbackPanel({ preset, onClose }: { preset: Preset; onClose: () => voi
   const [message, setMessage] = useState(preset.message ?? "");
   const [who, setWho] = useState(() => localStorage.getItem("feedbackWho") ?? "");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
   const dictation = useDictation((text) => setMessage((m) => (m ? `${m} ${text}` : text)));
 
   async function submit() {
@@ -108,7 +109,8 @@ function FeedbackPanel({ preset, onClose }: { preset: Preset; onClose: () => voi
     try {
       await sendFeedback({ kind, message, who });
       setState("sent");
-    } catch {
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Odeslání se nepovedlo, zkuste to znovu.");
       setState("error");
     }
   }
@@ -161,7 +163,7 @@ function FeedbackPanel({ preset, onClose }: { preset: Preset; onClose: () => voi
         )}
       </div>
       <input className="input" placeholder="Kdo jste? (nepovinné)" value={who} onChange={(e) => setWho(e.target.value)} />
-      {state === "error" && <p className="text-sm text-red-400">Odeslání se nepovedlo, zkuste to znovu.</p>}
+      {state === "error" && <p className="text-sm text-red-400">{error}</p>}
       <button className="btn-primary w-full" disabled={!message.trim() || state === "sending"} onClick={submit}>
         {state === "sending" ? "Odesílám…" : "Odeslat"}
       </button>

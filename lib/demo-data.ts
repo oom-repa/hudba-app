@@ -169,16 +169,20 @@ export async function ensureDemoSession() {
 }
 
 
+/** Písně z automatických testů: jméno končí časem v ms, např. „E2E píseň 1796479217219“. */
+export const TEST_SONG_TITLE = "^(E2E|Live|Soukromá) .*[0-9]{13}$";
+
 /**
  * „Přegenerovat demo data“: smaže všechno, co patří demo účtům a demo kapele (písničky, playlisty,
  * poznámky, session, členství), a nahraje výchozí sadu znovu s daty k dnešku. Data běžných
- * uživatelů nemění (jen z jejich playlistů zmizí smazané demo písničky). Lidovky ze seed.sql zůstávají.
+ * uživatelů nemění (jen z jejich playlistů zmizí smazané demo písničky). Uklidí i písně po testech. Lidovky ze seed.sql zůstávají.
  */
 export async function resetDemoData(today = new Date()) {
   const demoUsers = sql`(SELECT user_id FROM demo_accounts)`;
   const owners = sql`(SELECT user_id FROM demo_accounts UNION SELECT ${DEMO_LEADER_PLACEHOLDER}::text)`;
   await db().transaction(async (tx) => {
-    const demoSongs = sql`(SELECT id FROM songs WHERE band_id = ${DEMO_BAND_ID} OR created_by IN ${owners})`;
+    const demoSongs = sql`(SELECT id FROM songs WHERE band_id = ${DEMO_BAND_ID} OR created_by IN ${owners}
+        OR title ~ ${TEST_SONG_TITLE})`;
     const demoPlaylists = sql`(SELECT id FROM playlists WHERE band_id = ${DEMO_BAND_ID} OR user_id IN ${owners})`;
     await tx.execute(
       sql`DELETE FROM sessions WHERE code = ${DEMO_SESSION_CODE} OR leader_id IN ${owners}

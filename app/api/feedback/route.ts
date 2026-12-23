@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { demoAccountByEmail } from "@/lib/demo-account";
 import { createFeedbackIssue, feedbackIssue, parseFeedback } from "@/lib/feedback";
 import { feedback } from "@/lib/schema";
+import { takeFeedbackSlot } from "@/lib/feedback-limit";
 
 /** Zpětná vazba (i od nepřihlášených): uloží se do DB a s tokenem i jako issue do repa se zpětnou vazbou. */
 export async function POST(request: Request) {
@@ -12,6 +13,8 @@ export async function POST(request: Request) {
   if (!input) return Response.json({ error: "Prázdná zpětná vazba" }, { status: 400 });
 
   const user = await currentUser();
+  const limited = await takeFeedbackSlot(db(), request.headers, user?.id);
+  if (limited) return Response.json({ ok: false, error: limited }, { status: 429 });
   const meta = {
     version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) || "lokální",
     userEmail: user?.email ?? null,

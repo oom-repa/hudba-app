@@ -71,7 +71,16 @@ export default async function AboutDemoPage() {
           Smaže všechno, co v demu vzniklo (písničky, playlisty, poznámky a session demo účtů i kapely Pod Lípou), a nahraje
           výchozí sadu znovu s daty k dnešku. Účty mimo demo se nemění.
         </p>
-        <DemoReset />
+        {user ? (
+          <DemoReset />
+        ) : (
+          <p>
+            <Link href="/auth/sign-in" className="underline">
+              Přihlaste se
+            </Link>{" "}
+            (stačí demo účet) a tlačítko se tu objeví.
+          </p>
+        )}
       </section>
 
       {!user && (
